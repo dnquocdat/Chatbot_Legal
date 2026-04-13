@@ -10,7 +10,6 @@ const api = axios.create({
 });
 
 export const chatAPI = {
-  // Gửi câu hỏi và nhận câu trả lời
   sendMessage: async (question) => {
     try {
       const response = await api.post('/chat', { question });
@@ -20,7 +19,6 @@ export const chatAPI = {
     }
   },
 
-  // Kiểm tra trạng thái API
   checkHealth: async () => {
     try {
       const response = await api.get('/health');

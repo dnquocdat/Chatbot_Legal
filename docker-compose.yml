@@ -9,7 +9,7 @@ services:
       - ./backend/data:/app/data
       - ./backend/vector_db:/app/vector_db
     environment:
-      - GEMINI_API_KEY=AIzaSyAEjIpqmIOYAv9Vr2YKO3FuhnoW11QLIec
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
       - BACKEND_HOST=0.0.0.0
       - BACKEND_PORT=8000
     restart: unless-stopped

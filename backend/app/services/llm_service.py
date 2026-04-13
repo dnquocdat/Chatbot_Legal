@@ -10,27 +10,14 @@ _client = genai.Client()
 
 
 class LLMService:
-    """Bao bọc tạo ngữ cảnh, prompt và gọi Gemini để trả lời dựa trên snippets đầu vào."""
+    """Build context, compose prompts, and call Gemini for grounded answers."""
 
     def __init__(self, api_key: Optional[str] = None):
-        """
-        Khởi tạo thông tin xác thực cho Gemini.
-
-        Args:
-            api_key: Khoá API; nếu None, đọc từ biến môi trường GEMINI_API_KEY.
-        """
+        """Initialize Gemini credentials."""
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
 
     def _format_context(self, search_results: List[Dict], question: str) -> str:
-        """
-        Xây ngữ cảnh gọn, bám sát câu hỏi.
-
-        Kỹ thuật:
-          - Chuẩn hoá dấu (bỏ dấu, quy 'đ'->'d') để ghép từ khoá ổn định.
-          - Loại đuôi '... bị phạt bao nhiêu' để lấy lõi hành vi.
-          - Crop quanh vị trí khớp lõi; nếu có tiêu đề 'Phạt tiền...' phía trên, đẩy start lên để ôm cả mức phạt.
-          - Mỗi snippet tối đa 600 ký tự.
-        """
+        """Build compact context snippets aligned with the user question."""
         import re as _re
         import unicodedata as _ud
 
@@ -75,9 +62,7 @@ class LLMService:
         return "\n".join(parts)
 
     def _create_prompt(self, question: str, context: str) -> str:
-        """
-        Tạo prompt tiếng Việt cho QA pháp lý: quy định cách trích dẫn nguyên văn + gắn nguồn.
-        """
+        """Create a Vietnamese legal QA prompt with source citation requirements."""
         return f"""Bạn là một trợ lý pháp lý chuyên về luật giao thông đường bộ Việt Nam.
 SỬ DỤNG CHỈ các đoạn TRONG PHẦN 'THÔNG TIN' bên dưới để trả lời.
 
@@ -94,9 +79,7 @@ Câu hỏi: {question}
 """
 
     def _call_gemini_api(self, prompt: str) -> str:
-        """
-        Gọi Gemini với prompt cho trước và trả về phần văn bản trả lời.
-        """
+        """Call Gemini and return plain text output."""
         try:
             response = _client.models.generate_content(model="gemini-2.0-flash", contents=prompt)
             return getattr(response, "text", str(response)).strip()
@@ -104,15 +87,7 @@ Câu hỏi: {question}
             raise Exception(f"Lỗi khi gọi Gemini API: {str(e)}")
 
     def generate_answer(self, question: str, search_results: List[Dict]) -> Dict:
-        """
-        Xây ngữ cảnh, tạo prompt, gọi mô hình và đóng gói kết quả.
-
-        Trả về:
-            Dict với các khoá:
-              - answer: Chuỗi câu trả lời.
-              - confidence: Độ tự tin (0..1) theo heuristic số lượng snippet.
-              - sources: Danh sách tên nguồn duy nhất.
-        """
+        """Generate an answer with confidence and source metadata."""
         try:
             context = self._format_context(search_results, question)
             prompt = self._create_prompt(question, context)

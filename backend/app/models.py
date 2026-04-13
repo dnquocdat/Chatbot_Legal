@@ -1,9 +1,10 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 
 class ChatRequest(BaseModel):
     question: str
     user_id: Optional[str] = None
+    top_k: int = Field(default=5, ge=1, le=20)
 
 class ChatResponse(BaseModel):
     answer: str

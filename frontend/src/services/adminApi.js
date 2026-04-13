@@ -10,7 +10,6 @@ const adminApi = axios.create({
 });
 
 export const adminAPI = {
-  // Upload document mới
   uploadDocument: async (file) => {
     try {
       const formData = new FormData();
@@ -27,7 +26,6 @@ export const adminAPI = {
     }
   },
 
-  // Lấy danh sách documents
   getDocuments: async () => {
     try {
       const response = await adminApi.get('/admin/documents');
@@ -37,7 +35,6 @@ export const adminAPI = {
     }
   },
 
-  // Xóa document
   deleteDocument: async (filename) => {
     try {
       const response = await adminApi.delete(`/admin/documents/${encodeURIComponent(filename)}`);
@@ -47,7 +44,6 @@ export const adminAPI = {
     }
   },
 
-  // Xử lý tất cả documents
   processAllDocuments: async () => {
     try {
       const response = await adminApi.post('/admin/process-all', {});
@@ -57,7 +53,6 @@ export const adminAPI = {
     }
   },
 
-  // Lấy thống kê
   getStats: async () => {
     try {
       const response = await adminApi.get('/admin/stats');
@@ -67,7 +62,15 @@ export const adminAPI = {
     }
   },
 
-  // Kiểm tra trạng thái hệ thống
+  getIndexHealth: async () => {
+    try {
+      const response = await adminApi.get('/admin/index-health');
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.detail || 'Lỗi khi lấy trạng thái index');
+    }
+  },
+
   checkHealth: async () => {
     try {
       const response = await adminApi.get('/admin/health');

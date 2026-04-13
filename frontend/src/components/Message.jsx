@@ -1,6 +1,6 @@
 import React from 'react';
 
-const Message = ({ message, isUser }) => {
+const Message = React.memo(({ message, isUser }) => {
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}>
       <div
@@ -42,6 +42,8 @@ const Message = ({ message, isUser }) => {
       </div>
     </div>
   );
-};
+});
 
-export default Message; 
+Message.displayName = 'Message';
+
+export default Message;

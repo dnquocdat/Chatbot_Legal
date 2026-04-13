@@ -15,7 +15,7 @@ app = FastAPI(
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Trong production, chỉ định domain cụ thể
+    allow_origins=["*"],  # Restrict origins explicitly in production.
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -24,7 +24,7 @@ app.add_middleware(
 port = os.getenv("BACKEND_PORT")
 host = os.getenv("BACKEND_HOST")
 
-# Include API routes
+# Include API routes.
 app.include_router(router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 

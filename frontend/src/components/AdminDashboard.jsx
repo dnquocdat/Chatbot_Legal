@@ -20,11 +20,18 @@ const AdminDashboard = () => {
   const loadDocuments = async () => {
     try {
       const response = await adminAPI.getDocuments();
-      console.log(response);
-      
       setDocuments(response.documents || []);
     } catch (error) {
       console.error('Lỗi khi tải documents:', error);
+    }
+  };
+
+  const loadIndexHealth = async () => {
+    try {
+      const indexHealth = await adminAPI.getIndexHealth();
+      setStats((prev) => ({ ...prev, indexHealth }));
+    } catch (error) {
+      console.error('Lỗi khi tải index health:', error);
     }
   };
 
@@ -32,6 +39,9 @@ const AdminDashboard = () => {
     try {
       const response = await adminAPI.getStats();
       setStats(response);
+      if (!response.indexHealth) {
+        await loadIndexHealth();
+      }
     } catch (error) {
       console.error('Lỗi khi tải thống kê:', error);
     }
@@ -48,11 +58,11 @@ const AdminDashboard = () => {
       setUploadStatus(`Upload thành công: ${response.filename}`);
       setSelectedFile(null);
       
-      // Reset file input
+      // Reset file input.
       const fileInput = document.getElementById('admin-file-input');
       if (fileInput) fileInput.value = '';
       
-      // Reload data
+      // Reload data.
       loadDocuments();
       loadStats();
       
@@ -93,7 +103,7 @@ const AdminDashboard = () => {
     
     try {
       const response = await adminAPI.processAllDocuments();
-      setUploadStatus(`Đã xử lý ${response.processed_files} files với ${response.total_chunks} chunks`);
+      setUploadStatus(response.message || 'Đã bắt đầu xử lý lại toàn bộ documents.');
       loadDocuments();
       loadStats();
     } catch (error) {
@@ -108,7 +118,7 @@ const AdminDashboard = () => {
       <div className="bg-white rounded-lg shadow-lg p-6">
         <h1 className="text-3xl font-bold text-gray-800 mb-6">Admin Dashboard</h1>
         
-        {/* Thống kê */}
+        {/* Statistics */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           <div className="bg-blue-50 p-4 rounded-lg">
             <h3 className="text-lg font-semibold text-blue-800">Tổng Documents</h3>
@@ -125,6 +135,12 @@ const AdminDashboard = () => {
             </p>
           </div>
         </div>
+
+        {stats.indexHealth && (
+          <div className="text-xs text-gray-600 mb-8">
+            Index health ({stats.indexHealth.status || 'unknown'}): {stats.indexHealth.indexed_files ?? 0}/{stats.indexHealth.total_files ?? 0} indexed, {stats.indexHealth.pending_files ?? 0} pending, {stats.indexHealth.error_files ?? 0} errors
+          </div>
+        )}
 
         {/* Upload Section */}
         <div className="bg-gray-50 p-6 rounded-lg mb-8">

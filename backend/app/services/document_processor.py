@@ -6,33 +6,16 @@ from docx.opc.exceptions import PackageNotFoundError
 
 
 class DocumentProcessor:
-    """Xử lý tài liệu .docx: trích văn bản, làm sạch, chia khúc, và ghi ra file đã xử lý."""
+    """Process .docx files: extract, clean, chunk, and persist outputs."""
 
     def __init__(self, raw_data_path: str = "data/raw", processed_data_path: str = "data/processed"):
-        """
-        Khởi tạo đường dẫn đầu vào/đầu ra.
-
-        Args:
-            raw_data_path: Thư mục chứa các file .docx gốc.
-            processed_data_path: Thư mục ghi văn bản đã làm sạch và metadata chunk.
-        """
+        """Initialize input and output paths."""
         self.raw_data_path = Path(raw_data_path)
         self.processed_data_path = Path(processed_data_path)
         self.processed_data_path.mkdir(parents=True, exist_ok=True)
 
-    # --- helpers ---
     def _resolve_path(self, file_path: str) -> Path:
-        """
-        Chuẩn hoá đường dẫn tệp dựa trên một số vị trí hợp lý:
-
-          1) Nếu đã là absolute path thì dùng luôn.
-          2) <CWD>/<relative path>.
-          3) <raw_data_path>/<relative path>.
-          4) <raw_data_path>/<filename>.
-          5) <folder của file hiện tại>/<relative path>.
-
-        Trả về: Path đã xác định (có thể không tồn tại, caller chịu trách nhiệm kiểm tra).
-        """
+        """Resolve file path using common fallback locations."""
         p = Path(file_path)
         if p.is_absolute():
             return p
@@ -47,14 +30,8 @@ class DocumentProcessor:
                 return c
         return Path.cwd() / p
 
-    # --- IO ---
     def extract_text_from_docx(self, file_path: str) -> str:
-        """
-        Đọc file .docx và trả về chuỗi văn bản (ghép các đoạn bằng dấu xuống dòng).
-
-        Raises:
-            Exception: Nêu rõ nguyên nhân (không tìm thấy file, file hỏng/không hợp lệ, lỗi đọc khác).
-        """
+        """Read a .docx file and return merged paragraph text."""
         try:
             fp = self._resolve_path(file_path)
             if not fp.exists():
@@ -74,15 +51,7 @@ class DocumentProcessor:
             raise Exception(f"Lỗi khi đọc file {file_path}: {str(e)}")
 
     def clean_text(self, text: str) -> str:
-        """
-        Làm sạch nhẹ, an toàn:
-
-        - Chuẩn hoá xuống dòng và tab.
-        - Gỡ form-feed/vertical tab.
-        - Co gọn khoảng trắng lặp.
-        - Co gọn >=3 dòng trống về 2.
-        - Với tệp cực lớn, chuyển sang làm sạch line-wise để tránh regex nặng.
-        """
+        """Run lightweight text normalization and whitespace cleanup."""
         text = text.replace('\r\n', '\n').replace('\r', '\n').replace('\t', ' ')
         text = re.sub(r'[\f\v]+', ' ', text)
         if len(text) > 2_000_000:
@@ -102,17 +71,7 @@ class DocumentProcessor:
         return text.strip()
 
     def split_into_chunks(self, text: str, chunk_size: int = 1000, overlap: int = 200) -> List[Dict]:
-        """
-        Chia văn bản thành các khúc, cố gắng dừng ở ranh giới câu (nhẹ) và hỗ trợ overlap.
-
-        Chiến lược:
-          - Cắt theo độ dài mục tiêu.
-          - Lùi điểm cắt về dấu câu gần nhất trong cửa sổ back-off.
-          - Áp dụng overlap giữa các khúc liên tiếp.
-
-        Returns:
-            Danh sách dict: {text, start_char, end_char, chunk_id}.
-        """
+        """Split text into overlapping chunks and try sentence-aware boundaries."""
         if chunk_size <= 0:
             chunk_size = 1000
         if overlap >= chunk_size or overlap < 0:
@@ -163,12 +122,7 @@ class DocumentProcessor:
         return chunks
 
     def process_document(self, file_path: str) -> Dict[str, object]:
-        """
-        Xử lý đầy đủ cho một .docx: trích, làm sạch, chia khúc và ghi ra file đã xử lý.
-
-        Trả về:
-            Dict gồm: filename, raw_text, cleaned_text, chunks, processed_file.
-        """
+        """Run full extraction, cleaning, chunking, and file persistence."""
         raw_text = self.extract_text_from_docx(file_path)
         cleaned_text = self.clean_text(raw_text)
         chunks = self.split_into_chunks(cleaned_text)
@@ -179,7 +133,7 @@ class DocumentProcessor:
         with open(processed_file, 'w', encoding='utf-8') as f:
             f.write(cleaned_text)
 
-        # (Tuỳ chọn) ghi metadata các chunk để debug/quan sát ngoài
+        # Persist chunk metadata for debugging and external inspection.
         try:
             import json
             chunks_meta_file = self.processed_data_path / f"{filename}_chunks.json"
@@ -202,12 +156,7 @@ class DocumentProcessor:
         }
 
     def process_all_documents(self) -> List[Dict[str, object]]:
-        """
-        Xử lý tất cả các file .docx trong thư mục raw.
-
-        Lưu ý:
-            Bỏ qua lỗi của từng file để không chặn các file khác.
-        """
+        """Process all .docx files in the raw directory."""
         results = []
         for file_path in self.raw_data_path.glob("*.docx"):
             try:

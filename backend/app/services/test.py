@@ -1,14 +1,14 @@
 from backend.app.services.document_processor import DocumentProcessor
 from backend.app.services.vector_store import VectorStoreManager
 
-# 1) xử lý file
+# 1) Process one source file.
 dp = DocumentProcessor(
     raw_data_path="backend/data/raw",
     processed_data_path="backend/data/processed"
 )
-proc = dp.process_document(r"D:\Project\chatbot_legal\backend\data\raw\20250812_202157_điều 8.docx")  # chỉ tên file vì đã set raw_data_path
+proc = dp.process_document(r"D:\Project\chatbot_legal\backend\data\raw\20250812_202157_điều 8.docx")
 
-# 2) map chunks -> documents (QUAN TRỌNG: text là string)
+# 2) Map chunks to vector-store documents.
 documents = [
     {
         "text": c["text"],
@@ -21,7 +21,7 @@ documents = [
     for c in proc["chunks"]
 ]
 
-# 3) ingest vào Chroma (chỉ 1 lần, batch nhỏ để nhẹ RAM)
+# 3) Ingest to Chroma with small batch size.
 vsm = VectorStoreManager(
     vector_db_path="vector_db",
     collection_name="legal_documents",
@@ -32,5 +32,5 @@ vsm = VectorStoreManager(
 ok = vsm.add_documents(documents)
 print("add ok?", ok, vsm.get_collection_info())
 
-# 4) thử search
+# 4) Run a quick retrieval check.
 print("search:", vsm.search_similar("mức phạt", top_k=3))
